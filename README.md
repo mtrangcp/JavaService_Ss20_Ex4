@@ -1,0 +1,5 @@
+# Cơ chế Chặn và Thu hồi Token tại JWT Filter
+
+1. Cấp phát: Khi Student đăng nhập thành công, hệ thống sinh ra một cặp `Access Token` (15 phút) và `Refresh Token` (14 ngày). Đồng thời, `Refresh Token` được lưu vào bảng `student_tokens` nhằm quản lý trạng thái phiên làm việc (`is_revoked = false`).
+2. Xác thực: Tại tầng Filter (`JwtAuthFilter`), khi có request gửi lên kèm Header `Authorization: Bearer <token>`, filter tiến hành giải mã kiểm tra tính hợp lệ về mặt chữ ký và thời gian sống.
+3. Thu hồi (Đăng xuất): Khi sinh viên gọi API `/api/elearning/auth/logout`, hệ thống sử dụng Java Stream API quét qua toàn bộ Token đang active của sinh viên này trong Database và cập nhật cờ `is_revoked = true`, đồng thời xóa `SecurityContextHolder`. Do đó, kể từ thời điểm này, toàn bộ các phiên làm việc và Token liên quan đều mất hiệu lực truy cập.

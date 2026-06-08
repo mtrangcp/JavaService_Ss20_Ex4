@@ -1,0 +1,62 @@
+### 1. Đăng ký tài khoản sinh viên mới
+POST http://localhost:8080/api/elearning/auth/register
+Content-Type: application/json
+
+{
+  "email": "minhtrang@elearning.com",
+  "password": "securePassword123",
+  "fullName": "Hà Thị Minh Trang"
+}
+
+###
+
+### 2. Đăng nhập hệ thống để nhận cặp Token
+# @name login
+POST http://localhost:8080/api/elearning/auth/login
+Content-Type: application/json
+
+{
+  "email": "minhtrang@elearning.com",
+  "password": "securePassword123"
+}
+
+### Gán token vào biến cục bộ sau đăng nhập thành công
+@accessToken = {{login.response.body.accessToken}}
+@refreshToken = {{login.response.body.refreshToken}}
+
+
+### [LƯU Ý]: Hãy chạy lệnh SQL này vào database để thiết lập dữ liệu tiến độ (1 khóa học đạt 100%, 1 khóa học dang dở) nhằm kiểm thử Stream API và OpenFeign
+# INSERT INTO enrollments (id, enrolled_date, lessons_completed, course_id, student_id) VALUES (1, NOW(), 40, 1, 1);
+# INSERT INTO enrollments (id, enrolled_date, lessons_completed, course_id, student_id) VALUES (2, NOW(), 12, 2, 1);
+
+
+### 3. Xem tiến độ học tập (Stream API lọc)
+### Mong đợi trả về: totalLessonsCompleted = 52, graduatedCourses = ["Lập trình Java BootCamp"]
+GET http://localhost:8080/api/elearning/study/my-progress
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 4. Nhận chứng chỉ qua OpenFeign (Khóa học ID = 1 đã hoàn thành 100%)
+POST http://localhost:8080/api/elearning/study/1/claim-certificate
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 5. Thử nhận chứng chỉ khóa chưa hoàn thành (Khóa học ID = 2 mới hoàn thành 12/25 bài)
+### Mong đợi trả về: Lỗi 400 Bad Request (CourseNotCompletedException)
+POST http://localhost:8080/api/elearning/study/2/claim-certificate
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 6. Đăng xuất hệ thống (Hủy bỏ mọi Token bằng Stream API)
+POST http://localhost:8080/api/elearning/auth/logout
+Authorization: Bearer {{accessToken}}
+
+###
+
+### 7. Dùng lại Access Token cũ sau khi đã đăng xuất để nhận lại chứng chỉ
+### Mong đợi: Bị từ chối 401 Unauthorized do phiên đã bị xóa
+POST http://localhost:8080/api/elearning/study/1/claim-certificate
+Authorization: Bearer {{accessToken}}
